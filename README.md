@@ -62,11 +62,21 @@ Set the provider via `x-lightport-provider` header and pass credentials via `Aut
 ### Ace Data Cloud
 
 Choose the registered provider `acedatacloud`; no custom host is required.
-Lightport routes chat completions to `https://api.acedata.cloud/openai/chat/completions`
-with the caller's Bearer credential. Select a model explicitly: this provider
-has no default paid model. Streaming and tool calls use the chat-completions
-contract. It does not advertise native Responses, embeddings, or media endpoints;
-unsupported endpoints are not silently rerouted to another provider.
+Lightport reads the [public chat catalog](https://platform.acedata.cloud/api/v1/models/?type=chat)
+and routes each model to its published Chat Completions or native Messages API.
+The catalog refreshes every five minutes; temporary refresh errors retain the last
+known contracts. This metadata request never contains your credential. Models are
+not limited to the example below, and image-only/embedding models are not treated
+as chat models. Chat models that can also produce images remain selectable.
+
+Native `POST /v1/messages` and `POST /v1/responses` are also available for models
+whose catalog lists those protocols. All requests use the caller's Bearer token.
+Choose a model explicitly; there is no default paid model. Messages models require
+a caller-provided `max_tokens` (or `max_completion_tokens` on the Chat Completions
+route). Context limits, tool capabilities and prices are not guessed from vendor
+model names. Custom hosts keep the caller's OpenAI-compatible routing and do not
+receive official Ace catalog metadata. Media generation and embedding endpoints
+are not implemented by this provider.
 
 Obtain an API Token from [Ace Data Cloud Applications](https://platform.acedata.cloud/console/applications?utm_source=opensource&utm_medium=referral&utm_campaign=evergreen&utm_content=lightport_readme_api_key):
 register/sign in, initialize General application if necessary, copy a key or
