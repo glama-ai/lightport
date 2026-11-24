@@ -61,37 +61,13 @@ Set the provider via `x-lightport-provider` header and pass credentials via `Aut
 
 ### Ace Data Cloud
 
-Choose the registered provider `acedatacloud`; no custom host is required.
-Lightport reads the [public chat catalog](https://platform.acedata.cloud/api/v1/models/?type=chat)
-and routes each model to its published Chat Completions or native Messages API.
-The catalog refreshes every five minutes; temporary refresh errors retain the last
-known contracts. This metadata request never contains your credential. Models are
-not limited to the example below, and image-only/embedding models are not treated
-as chat models. Chat models that can also produce images remain selectable.
+Choose the provider `acedatacloud` and send your Ace Data Cloud application token
+as a Bearer credential. Use the Chat Completions or Responses endpoint listed for
+your exact model in the [public model catalog](https://platform.acedata.cloud/models).
+Models published only through Messages require a client with native Messages support.
 
-Native `POST /v1/messages` and `POST /v1/responses` are also available for models
-whose catalog lists those protocols. All requests use the caller's Bearer token.
-Choose a model explicitly; there is no default paid model. Messages models require
-a caller-provided `max_tokens` (or `max_completion_tokens` on the Chat Completions
-route). Context limits, tool capabilities and prices are not guessed from vendor
-model names. Custom hosts keep the caller's OpenAI-compatible routing and do not
-receive official Ace catalog metadata. Media generation and embedding endpoints
-are not implemented by this provider.
-
-Obtain an API Token from [Ace Data Cloud Applications](https://platform.acedata.cloud/console/applications?utm_source=opensource&utm_medium=referral&utm_campaign=evergreen&utm_content=lightport_readme_api_key):
-register/sign in, initialize General application if necessary, copy a key or
-create a dedicated key, and check its API access, expiration, usage cap and balance.
-The redacted screenshots below show the real Ace Applications key-copy and
-credential-creation controls. They come from the [SunoDify onboarding guide](https://github.com/AceDataCloud/SunoDify/blob/8d3d03570e73324220f111f7fe343da0792a8071/README.md),
-checked 2026-10-18. The example key name is from that source; choose a dedicated
-Lightport name. These are Ace account screens, not a Glama model-menu screenshot.
-
-![Copy a redacted Ace application API key](https://raw.githubusercontent.com/AceDataCloud/SunoDify/8d3d03570e73324220f111f7fe343da0792a8071/_assets/tutorial/get-api-key-en.png)
-
-![Create an optional dedicated Ace API credential](https://raw.githubusercontent.com/AceDataCloud/SunoDify/8d3d03570e73324220f111f7fe343da0792a8071/_assets/tutorial/create-api-key-en.png)
-
-Use the generation API Token, not a platform-management token. API calls may be
-billed at the [current model price](https://platform.acedata.cloud/models?utm_source=opensource&utm_medium=referral&utm_campaign=evergreen&utm_content=lightport_readme_pricing).
+Create a token in [Ace Data Cloud Applications](https://platform.acedata.cloud/console/applications)
+and check your account access and the current model price before running the example.
 
 ```bash
 curl http://localhost:8787/v1/chat/completions \

@@ -7,7 +7,6 @@
  * Native providers (anthropic, bedrock) bypass the adapter.
  */
 import { ANTHROPIC, AZURE_AI_INFERENCE, BEDROCK, GOOGLE_VERTEX_AI } from '../../globals';
-import Providers from '../../providers';
 
 // Providers that natively support the Messages API
 const PROVIDERS_THAT_HANDLE_MESSAGES_FOR_ALL_MODELS = new Set([ANTHROPIC, BEDROCK]);
@@ -24,8 +23,7 @@ export function supportsMessagesApiNatively(provider: string, model: string): bo
   return (
     (PROVIDERS_THAT_HANDLE_MESSAGES_FOR_ANTHROPIC_MODELS.has(provider.toLowerCase()) &&
       model.includes('claude')) ||
-    PROVIDERS_THAT_HANDLE_MESSAGES_FOR_ALL_MODELS.has(provider.toLowerCase()) ||
-    Boolean(Providers[provider.toLowerCase()]?.nativeMessages)
+    PROVIDERS_THAT_HANDLE_MESSAGES_FOR_ALL_MODELS.has(provider.toLowerCase())
   );
 }
 

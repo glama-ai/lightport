@@ -4,9 +4,7 @@ import http from 'node:http';
 import getPort from 'get-port';
 import Providers from '..';
 import { VALID_PROVIDERS } from '../valid';
-import AceDataCloudConfig, { ACE_CATALOG_URL, catalogProtocols } from '../acedatacloud';
-import * as transport from '../../utils/fetch';
-import { supportsMessagesApiNatively } from '../../adapters/messages';
+import AceDataCloudConfig from '../acedatacloud';
 import { OpenAIChatCompleteConfig } from '../openai/chatComplete';
 import { transformUsingProviderConfig } from '../../services/transformToProviderRequest';
 import type { Params } from '../../types/requestBody';
@@ -33,107 +31,8 @@ const tool = {
 };
 
 describe('Ace Data Cloud provider', () => {
-  const endpoint = (protocol: string) => ({
-    protocol,
-    path: protocol === 'messages' ? '/v1/messages' : '/v1/chat/completions',
-    base_url:
-      protocol === 'messages' ? 'https://api.acedata.cloud' : 'https://api.acedata.cloud/v1',
-    auth: 'bearer',
-  });
-
-  it('selects published protocols and retains image-capable chat models without guessing', () => {
-    expect([
-      ...catalogProtocols({
-        data: [
-          {
-            id: 'gpt-4o-image',
-            type: 'chat',
-            capabilities: ['image_generation'],
-            endpoints: [endpoint('chat_completions')],
-          },
-          { id: 'new-messages-model', type: 'chat', endpoints: [endpoint('messages')] },
-          {
-            id: 'dual-model',
-            type: 'chat',
-            endpoints: [endpoint('messages'), endpoint('chat_completions')],
-          },
-          { id: 'image-only', type: 'image', endpoints: [endpoint('chat_completions')] },
-          { id: 'unknown-protocol', type: 'chat' },
-          {
-            id: 'wrong-host',
-            type: 'chat',
-            endpoints: [{ ...endpoint('chat_completions'), base_url: 'https://example.org' }],
-          },
-        ],
-      }),
-    ]).toEqual([
-      ['gpt-4o-image', 'chat_completions'],
-      ['new-messages-model', 'messages'],
-      ['dual-model', 'chat_completions'],
-    ]);
-  });
-
-  it('routes a Messages-only model through the existing Anthropic adapter with Bearer auth', async () => {
-    const realFetch = transport.externalServiceFetch;
-    const seen: Array<{ url: string; body: any; headers: any }> = [];
-    const fetch = vi
-      .spyOn(transport, 'externalServiceFetch')
-      .mockImplementation(async (url, options, proxy) => {
-        if (url === ACE_CATALOG_URL) {
-          expect(options?.headers).toBeUndefined();
-          return new Response(
-            JSON.stringify({
-              data: [
-                { id: 'new-messages-model', type: 'chat', endpoints: [endpoint('messages')] },
-                { id: 'gpt-4.1-mini', type: 'chat', endpoints: [endpoint('chat_completions')] },
-              ],
-            }),
-            { headers: { 'content-type': 'application/json' } },
-          );
-        }
-        if (url === 'https://api.acedata.cloud/v1/messages') {
-          seen.push({ url, body: JSON.parse(String(options?.body)), headers: options?.headers });
-          return new Response(
-            JSON.stringify({
-              id: 'msg_test',
-              type: 'message',
-              role: 'assistant',
-              model: 'new-messages-model',
-              content: [{ type: 'text', text: 'Hello' }],
-              stop_reason: 'end_turn',
-              usage: { input_tokens: 4, output_tokens: 2 },
-            }),
-            { headers: { 'content-type': 'application/json' } },
-          );
-        }
-        return realFetch(url, options, proxy);
-      });
-    const app = createApp();
-    apps.push(app);
-    const response = await app.inject({
-      method: 'POST',
-      url: '/v1/chat/completions',
-      headers: { authorization: 'Bearer test-only', 'x-lightport-provider': 'acedatacloud' },
-      payload: {
-        model: 'new-messages-model',
-        max_tokens: 32,
-        messages: [{ role: 'user', content: 'hi' }],
-      },
-    });
-    expect(response.statusCode).toBe(200);
-    expect(response.json().choices[0].message.content).toBe('Hello');
-    expect(seen[0].body.model).toBe('new-messages-model');
-    expect(seen[0].body.max_tokens).toBe(32);
-    expect(seen[0].headers.authorization).toBe('Bearer test-only');
-    expect(seen[0].headers['x-api-key']).toBeUndefined();
-    expect(fetch.mock.calls.filter(([url]) => url === ACE_CATALOG_URL)).toHaveLength(1);
-  });
-
-  it.each([
-    ['/v1/messages', 'messages'],
-    ['/v1/responses', 'createModelResponse'],
-  ])('keeps the native %s endpoint', (path, fn) => {
-    expect(AceDataCloudConfig.api.getEndpoint({ fn })).toBe(path);
+  it('uses the native Responses endpoint', () => {
+    expect(AceDataCloudConfig.api.getEndpoint({ fn: 'createModelResponse' })).toBe('/v1/responses');
   });
 
   it('is directly selectable by provider name', () => {
@@ -156,7 +55,6 @@ describe('Ace Data Cloud provider', () => {
       expect(AceDataCloudConfig.api.getEndpoint({ fn } as any)).toBe('');
     }
     expect(AceDataCloudConfig.nativeResponses).toBe(true);
-    expect(supportsMessagesApiNatively('acedatacloud', 'claude-sonnet-5-5')).toBe(true);
   });
 
   it('keeps the requested model, tools, tool results and streaming options', () => {
