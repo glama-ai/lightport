@@ -160,8 +160,18 @@ function transformMessage(msg: any): Message | Message[] | null {
     }
   }
 
-  // Handle tool results (need to return array)
+  // Handle tool results (need to return array). Text sent after the tool
+  // results in the same message follows them as a message of its own.
   if (toolResults.length > 0) {
+    if (contentParts.length > 0) {
+      toolResults.push({
+        role: msg.role,
+        content:
+          contentParts.length === 1 && contentParts[0].type === 'text'
+            ? (contentParts[0] as any).text
+            : contentParts,
+      });
+    }
     return toolResults;
   }
 
