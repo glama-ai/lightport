@@ -123,3 +123,46 @@ describe('a bedrock exception mid-stream', () => {
     expect(frames.join('\n\n')).toContain('Hello');
   });
 });
+
+describe('a bedrock stream split across reads', () => {
+  const reply = () => [
+    event('messageStart', { role: 'assistant' }),
+    event('contentBlockDelta', { contentBlockIndex: 0, delta: { text: 'Hello' } }),
+    event('messageStop', { stopReason: 'end_turn' }),
+    event('metadata', { usage: { inputTokens: 3, outputTokens: 1, totalTokens: 4 } }),
+  ];
+  const at = (bytes: Uint8Array, offsets: number[]) =>
+    [0, ...offsets].map((start, i) => bytes.subarray(start, offsets[i] ?? bytes.length));
+  // The chunk id and `created` come from the clock; two runs may differ there.
+  const read = async (chunks: Uint8Array[]) =>
+    (await streamed(chunks)).map((f) =>
+      f.replace(/"id":"[^"]*"/g, '"id":""').replace(/"created":\d+/g, '"created":0'),
+    );
+
+  it('reads a message whose length prefix is cut between two reads', async () => {
+    const frames = reply();
+    const bytes = concat(frames);
+
+    expect(await read(at(bytes, [frames[0].length + 2]))).toEqual(await read(frames));
+  });
+
+  it('reads a first read shorter than a length prefix', async () => {
+    const frames = reply();
+
+    expect(await read(at(concat(frames), [2]))).toEqual(await read(frames));
+  });
+
+  it('reads the stream one byte at a time', async () => {
+    const frames = reply();
+    const bytes = concat(frames);
+    const offsets = Array.from({ length: bytes.length - 1 }, (_, i) => i + 1);
+
+    expect(await read(at(bytes, offsets))).toEqual(await read(frames));
+  });
+
+  it('reads the whole stream in one read', async () => {
+    const frames = reply();
+
+    expect(await read([concat(frames)])).toEqual(await read(frames));
+  });
+});
