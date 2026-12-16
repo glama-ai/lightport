@@ -15,7 +15,7 @@ Retries, secret management, caching, rate limiting, and other operational concer
 - `POST /v1/responses` (+ GET, DELETE, input_items)
 - `POST /v1/images/generations` (served by the providers that offer image generation — OpenAI, Azure OpenAI, OpenRouter, Bedrock, Vertex AI, Stability AI and others; the rest answer 400)
 
-**Supported providers:** OpenAI, Anthropic, Azure OpenAI, Google Gemini, Vertex AI, Bedrock, Cohere, Mistral, Groq, Deepseek, Together AI, Fireworks, Ollama, and [more](src/providers/) (77 total).
+**Supported providers:** Ace Data Cloud, OpenAI, Anthropic, Azure OpenAI, Google Gemini, Vertex AI, Bedrock, Cohere, Mistral, Groq, Deepseek, Together AI, Fireworks, Ollama, and [more](src/providers/) (78 total).
 
 ## Background
 
@@ -58,6 +58,28 @@ curl http://localhost:8787/v1/chat/completions \
 ```
 
 Set the provider via `x-lightport-provider` header and pass credentials via `Authorization` (or provider-specific headers like `x-api-key` for Anthropic).
+
+### Ace Data Cloud
+
+Choose the provider `acedatacloud` and send your Ace Data Cloud application token
+as a Bearer credential. Use the Chat Completions or Responses endpoint listed for
+your exact model in the [public model catalog](https://platform.acedata.cloud/models).
+Models published only through Messages require a client with native Messages support.
+
+Create a token in [Ace Data Cloud Applications](https://platform.acedata.cloud/console/applications)
+and check your account access and the current model price before running the example.
+
+```bash
+curl http://localhost:8787/v1/chat/completions \
+  -H "Content-Type: application/json" \
+  -H "x-lightport-provider: acedatacloud" \
+  -H "Authorization: Bearer YOUR_API_TOKEN" \
+  -d '{"model":"gpt-4.1-mini","messages":[{"role":"user","content":"Hello"}]}'
+```
+
+This is a native Lightport provider entry. Its presence in the open-source
+registry does not establish inclusion in Glama's hosted model menu, which has
+its own curated provider policy.
 
 ### Provider-specific headers
 
